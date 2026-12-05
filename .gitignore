@@ -1,0 +1,15 @@
+# Paper trading state (balance, open/closed trades) — never commit
+data/
+# Python bytecode / caches
+__pycache__/
+*.pyc
+*.pyo
+# Secrets / credentials — never commit
+.env
+*.key
+*.pem
+# Logs
+*.log
+# Virtual environments
+.venv/
+venv/

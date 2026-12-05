@@ -1,0 +1,10 @@
+[Unit]
+Description=Run 4-Agent AI Trading Bot (PAPER ONLY) every 15 minutes
+
+[Timer]
+OnCalendar=*:00,15,30,45
+Persistent=true
+Unit=ai-trading-bot.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=4-Agent AI Trading Bot (PAPER ONLY, no live trading, no MT5)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/ai-trading-bot
+ExecStart=/home/ubuntu/ai-trading-bot/.venv/bin/python main.py --once
+# Keep it light on the 1 GB Always Free VPS; do not restart on failure in a loop.
+# The timer re-runs it every 15 minutes instead.
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,146 @@
+# 4-Agent AI Trading Bot — DEMO / PAPER TRADING ONLY
+# Aligned to Ritish Labs video blueprint (46:08, 23 Nov 2026)
+# Workbook (free): https://ritishlabs.com/workbooks/ai-trading-bot-part-5-workbook
+# ======================================================
+# PAPER_TRADING must stay True. Live trading is REFUSED by the
+# Execution Agent unless paper_trading is explicitly set to False
+# in this file AND the user has approved it after reviewing the
+# backtest report. See README.md — "VPS gate".
+paper_trading: true
+magic_number: 20261126   # paper-order scoping, mirrors MT5 magic numbers in the video
+
+# Starting demo balance (paper money only, no real funds)
+starting_balance: 10000.0
+currency: USD
+
+# --- Scan (video: every 15 min, serial, no overlap) ---
+scan:
+  interval_minutes: 15
+  # Weekend (Sat/Sun UTC): only crypto trades in the video — FX/metals/oil/indices closed
+  weekend_only: ["BTCUSD", "ETHUSD"]
+
+# --- Risk Management Agent ---
+# Video default is 5% per trade ($1,000 account, $50 max risk) — that is
+# HIGH RISK. This demo keeps 1% as the safer default. Change only in this file.
+risk:
+  risk_per_trade_pct: 1.0        # demo default (video default: 5% — high risk, see README)
+  video_risk_per_trade_pct: 5.0  # for reference only, NOT used
+  max_correlated_open_trades: 2  # max simultaneous open paper trades
+  daily_max_loss_pct: 3.0        # stop opening new trades if daily paper loss hits this
+  max_holding_days: 20           # close a paper trade after this many days if SL/TP not hit
+  reward_to_risk: 2.0            # TP distance = 2x SL distance (video examples: gold 1:2, BTC 1:2.6, ETH 1:1.9)
+  min_reward_to_risk: 1.5        # VALIDATION GATE: below 1.5:1, no trade — ever
+  atr_sl_multiplier: 1.5         # SL distance = 1.5 x ATR(14)
+
+# --- Regime filter (added 2026-12-04) ---
+# Trend trades only when the daily ADX(14) shows a real trend.
+# Below this the market is ranging and the confluence system gets whipsawed.
+regime:
+  adx_min: 25
+
+# --- Exits (added 2026-12-04) ---
+# Live loop previously had fixed SL/TP only. Now: trailing stop,
+# partial profit at +1R, and the 20-day time exit (backtest already had it).
+exits:
+  trailing_enabled: false
+  trailing_breakeven_at_r: 1.0    # move SL to entry once the trade is +1R in profit
+  trailing_atr_multiplier: 1.0    # then trail 1x ATR behind the best price reached
+  partial_enabled: true
+  partial_at_r: 1.0               # bank half the position at +1R
+  partial_pct: 0.5
+
+# --- Technical Analyst Agent (video: M15 up to 300 closed candles + Daily up to 100) ---
+technical:
+  rsi_period: 14
+  ema_periods: [20, 50, 200]
+  sma_periods: [20, 50, 200]
+  atr_period: 14
+  adx_period: 14
+  bollinger_period: 20
+  macd_fast: 12
+  macd_slow: 26
+  macd_signal: 9
+  stoch_period: 14
+  stoch_smooth: 3
+  swing_window: 20
+  min_confidence: 50             # LONG/SHORT needs confidence >= 50/100
+  rsi_buy_min: 35
+  rsi_buy_max: 70
+  rsi_sell_min: 30
+  rsi_sell_max: 65
+
+# --- AI (video: DeepSeek Flash, cheapest, $2 min recharge; Grok free as alternative) ---
+# Optional. With NO key set, the agents use the rule-based fallback
+# (same RSI/EMA/RR logic) and API cost is $0.00 — backtest runs offline.
+ai:
+  provider: "none"   # none | deepseek | grok — set in .env via AI_PROVIDER if wanted
+  model_deepseek: "deepseek-chat"
+  model_grok: "grok-4-fast-reasoning"
+  max_calls_per_scan: 3   # News, Technical, Risk — Execution is Python, not AI
+
+# --- News Analyst Agent ---
+news:
+  block_hours_ahead: 2
+  currencies: ["USD", "EUR", "GBP", "JPY", "CHF", "CAD", "AUD", "NZD"]
+  calendar_url: "https://nfs.faireconomy.media/ff_calendar_thisweek.xml"
+  # FRED US yields (free, no key): 2yr DGS2, 10yr DGS10
+  fred_2y_url: "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2"
+  fred_10y_url: "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"
+  timeout_seconds: 10
+
+# --- Instruments: 12 from the workbook (video says 11, workbook lists 12) ---
+# yfinance / Yahoo tickers in brackets.
+instruments:
+  - name: "EURUSD"
+    ticker: "EURUSD=X"
+    currency: "EUR"
+  - name: "GBPUSD"
+    ticker: "GBPUSD=X"
+    currency: "GBP"
+  - name: "USDJPY"
+    ticker: "USDJPY=X"
+    currency: "JPY"
+  - name: "USDCHF"
+    ticker: "USDCHF=X"
+    currency: "CHF"
+  - name: "USDCAD"
+    ticker: "USDCAD=X"
+    currency: "CAD"
+  - name: "AUDUSD"
+    ticker: "AUDUSD=X"
+    currency: "AUD"
+  - name: "NZDUSD"
+    ticker: "NZDUSD=X"
+    currency: "NZD"
+  - name: "XAUUSD"
+    ticker: "GC=F"
+    currency: "USD"
+  - name: "BTCUSD"
+    ticker: "BTC-USD"
+    currency: "USD"
+  - name: "ETHUSD"
+    ticker: "ETH-USD"
+    currency: "USD"
+  - name: "USOIL"
+    ticker: "CL=F"
+    currency: "USD"
+  - name: "USTEC"
+    ticker: "^NDX"
+    currency: "USD"
+
+# --- Backtest ---
+backtest:
+  start: "2025-11-26"
+  end: "2026-11-27"   # exclusive; covers 2025-11-26 to 2026-11-26
+  interval: "1d"      # daily candles for the 12-month run (M15 history is too short)
+
+# --- Dashboard (video: http://127.0.0.1:8765) ---
+dashboard:
+  host: "127.0.0.1"
+  port: 8765
+
+# --- Run mode ---
+run:
+  loop_minutes: 15    # matches scan.interval_minutes
+  history_period: "1y"
+  history_interval: "1d"
